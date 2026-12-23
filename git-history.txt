@@ -1,0 +1,4 @@
+573cc7f | Steve | steve@users.noreply.github.com | 2026-12-23 21:27:32 +0800 | Add author attribution (爆裂小猪熊) to all client views
+4fa073d | Steve | steve@users.noreply.github.com | 2026-12-23 21:21:19 +0800 | Add build-identity watermark and deployment verification script
+6fc292f | Steve | steve@users.noreply.github.com | 2026-12-23 20:15:32 +0800 | Add Render blueprint and package-lock
+754522c | Steve | steve@users.noreply.github.com | 2026-12-23 19:58:22 +0800 | Initial: 笨蛋杀手 multi-device online (WebSocket)
