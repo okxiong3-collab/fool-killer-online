@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="笨蛋杀手" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#090d16" />
-  <title>笨蛋杀手 · 多端实时联机版</title>
+  <title>笨蛋杀手 · 多端实时联机版 · by 爆裂小猪熊</title>
   <style>
     :root {
       --bg: #090d16;
@@ -112,6 +112,19 @@
     .entry-card { padding: 20px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
     .dot-online { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: var(--emerald); }
     .dot-offline { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: #64748b; }
+    .author-footer {
+      margin-top: 18px; padding: 14px 16px; border-radius: 14px; text-align: center;
+      background: linear-gradient(145deg, rgba(17,24,39,0.9), rgba(30,41,59,0.7));
+      border: 1px solid rgba(56,189,248,0.24);
+    }
+    .author-line { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
+    .author-badge {
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+      background: var(--cyan-bg); color: var(--cyan); font-size: 11.5px; font-weight: 700; letter-spacing: .5px;
+    }
+    .author-sep { color: var(--text-muted); }
+    .author-handle { color: var(--text-muted); font-size: 13px; }
+    .author-sub { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
   </style>
 </head>
 <body>
@@ -156,6 +169,12 @@
 
       const params = new URLSearchParams(window.location.search);
       const urlRoom = params.get('room') || '';
+
+      const AUTHOR = {
+        name: '爆裂小猪熊',
+        handle: 'okxiong3-collab',
+        repo: 'https://github.com/okxiong3-collab/fool-killer-online'
+      };
 
       let ws = null;
       let reconnectTimer = null;
@@ -313,6 +332,20 @@
         `;
       }
 
+      function renderFooter() {
+        return `
+          <div class="author-footer">
+            <div class="author-line">
+              <span class="author-badge">作者</span>
+              <strong>${AUTHOR.name}</strong>
+              <span class="author-sep">·</span>
+              <span class="author-handle">@${AUTHOR.handle}</span>
+            </div>
+            <div class="author-sub">《笨蛋杀手》多端实时联机版 V1.0 · 由 ${AUTHOR.name} 独立开发并维护</div>
+          </div>
+        `;
+      }
+
       function renderRulesPage() {
         return `
           <div class="card" style="background:linear-gradient(145deg,rgba(17,24,39,0.96),rgba(30,41,59,0.86));border-color:rgba(56,189,248,0.35);">
@@ -335,6 +368,7 @@
             </div>
             <button class="btn btn-primary" style="margin-top:12px;" id="btnCloseRules">返回当前页面</button>
           </div>
+          ${renderFooter()}
         `;
       }
 
@@ -364,6 +398,7 @@
               <button class="btn btn-secondary" id="btnJoinScreen">打开公屏</button>
             </div>
           </div>
+          ${renderFooter()}
         `;
       }
 
@@ -551,6 +586,7 @@
               </div>
             </div>
           </div>
+          ${renderFooter()}
         `;
       }
 
@@ -634,6 +670,7 @@
             </div>
             ${actionHtml}
           </div>
+          ${renderFooter()}
         `;
       }
 
@@ -665,6 +702,7 @@
             </div>
           </div>
           ${s.phase === 'settlement' ? renderSettlement(false) : `<div class="card"><div class="card-title" style="margin-bottom:8px;">公屏记录</div><div class="log-list">${s.logs.map((l) => `<div class="log-item"><span class="log-tag ${l.tagCls}">${l.tag}</span><div>[${l.time}] ${l.text}</div></div>`).join('')}</div></div>`}
+          ${renderFooter()}
         `;
       }
 
@@ -696,6 +734,7 @@
             ` : ''}
             ${isHost ? `<div class="btn-row"><button class="btn btn-primary" id="btnReplay">同阵容再来一局</button><button class="btn btn-secondary" id="btnBackSetup">返回建房</button></div>` : ''}
           </div>
+          ${renderFooter()}
         `;
       }
 
