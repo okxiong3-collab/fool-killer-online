@@ -1,3 +1,5 @@
+71e2fdb | Steve | steve@users.noreply.github.com | 2026-12-23 21:59:06 +0800 | Fix 5 gameplay security/logic bugs: identity leak in setup, playerId impersonation, kicked-player ghost connection, charades mode bypass, unlimited host_kill shots
+0800363 | Steve | steve@users.noreply.github.com | 2026-12-23 21:31:03 +0800 | Archive source-integrity evidence: PROOF.md, git history, sha256 manifest, snapshot tar
 573cc7f | Steve | steve@users.noreply.github.com | 2026-12-23 21:27:32 +0800 | Add author attribution (爆裂小猪熊) to all client views
 4fa073d | Steve | steve@users.noreply.github.com | 2026-12-23 21:21:19 +0800 | Add build-identity watermark and deployment verification script
 6fc292f | Steve | steve@users.noreply.github.com | 2026-12-23 20:15:32 +0800 | Add Render blueprint and package-lock
