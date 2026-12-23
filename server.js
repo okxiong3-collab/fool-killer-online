@@ -16,6 +16,9 @@ const {
 
 const PORT = process.env.PORT || 3000;
 
+// build-identity: fool-killer-online/2026-12-23T13:20Z/okxiong3-collab
+// -*- signature: 4f7a1c93b8e25d06a91c73e5fb24d8c1 -*-
+
 const INTRO_STEPS = [
   { id: 0, title: '全员闭眼', desc: '主持人宣布「全体闭眼」，等待所有人闭眼准备。' },
   { id: 1, title: '老板睁眼', desc: '老板睁眼查看自己的杀手名单和本轮击杀目标。' },
