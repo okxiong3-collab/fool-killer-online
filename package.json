@@ -1,0 +1,16 @@
+{
+  "name": "fool-killer-online",
+  "version": "1.0.0",
+  "description": "《笨蛋杀手》6–10人线下桌游多端实时联机版（WebSocket）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.17.1"
+  }
+}
