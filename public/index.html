@@ -250,7 +250,7 @@
             if (session.role === 'host') {
               send('reconnect_host', { roomCode: session.roomCode, hostToken: session.hostToken });
             } else if (session.role === 'player') {
-              send('join_player', { roomCode: session.roomCode, playerId: session.playerId, name: session.name });
+              send('join_player', { roomCode: session.roomCode, playerId: session.playerId, playerToken: session.playerToken, name: session.name });
             } else if (session.role === 'screen') {
               send('join_screen', { roomCode: session.roomCode });
             }
@@ -268,9 +268,14 @@
             }
           } else if (msg.type === 'toast') {
             toast(msg.message);
+          } else if (msg.type === 'kicked') {
+            saveSession(null);
+            roomState = null;
+            toast(msg.message || '你已被移出房间');
+            render();
           } else if (msg.type === 'joined') {
             if (msg.role === 'host') saveSession({ role: 'host', roomCode: msg.roomCode, hostToken: msg.hostToken });
-            else if (msg.role === 'player') saveSession({ role: 'player', roomCode: msg.roomCode, playerId: msg.playerId, name: session?.name || '' });
+            else if (msg.role === 'player') saveSession({ role: 'player', roomCode: msg.roomCode, playerId: msg.playerId, playerToken: msg.playerToken, name: session?.name || '' });
             else saveSession({ role: 'screen', roomCode: msg.roomCode });
           } else if (msg.type === 'state') {
             roomState = msg.state;

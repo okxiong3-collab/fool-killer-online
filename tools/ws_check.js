@@ -107,13 +107,14 @@ const waitFor = (arr, pred, ms = 8000) => new Promise((resolve) => {
       else fail('主持人收到暗号', 'cipher 缺失');
     }
 
-    // 断线重连（玩家按 playerId 回座）
+    // 断线重连（玩家需带 playerId + playerToken 凭证）
     const pid = pJoined.playerId;
+    const ptok = pJoined.playerToken;
     player.close();
     await new Promise(r => setTimeout(r, 500));
     const re = await open('玩家重连');
     const rStates = collector(re);
-    send(re, { type: 'join_player', roomCode: code, name: '玩家甲', playerId: pid });
+    send(re, { type: 'join_player', roomCode: code, name: '玩家甲', playerId: pid, playerToken: ptok });
     const rJoined = await waitMsg(re, 'joined');
     if (!rJoined) throw new Error('重连回执超时，实际收到: ' + JSON.stringify(re.all.map(m=>m.type)));
     if (rJoined.playerId === pid) ok('玩家断线重连回座', 'playerId 一致');

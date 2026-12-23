@@ -108,6 +108,7 @@ function createRoom(options = {}) {
     bullets: 4,
     maxBullets: 4,
     killedGoodCount: 0,
+    killUsedThisRound: false,
 
     // 好人任务（老板、杀手永远不派发）
     goodTasks: {}, // playerId -> { text, done }
@@ -271,10 +272,16 @@ function buildStateFor(room, ws) {
     voteHistory: (room.phase === 'settlement' || clientRole === 'host') ? room.voteHistory : [],
     logs: clientRole === 'host' ? room.logs : room.logs.filter((l) => l.public),
     players: room.players.map((p) => {
-      const showRole = revealAll
-        || (me && me.id === p.id)
-        || (me && me.role === 'boss' && p.role === 'killer')
-        || (me && me.role === 'killer' && (p.role === 'boss' || p.role === 'killer'));
+      // 身份可见性：
+      // - 主持人 / 结算阶段：全部可见
+      // - setup（未发牌）阶段：任何角色都不可见
+      // - 对局中：自己可见；老板可见杀手；杀手可见老板与杀手
+      const showRole = room.phase === 'setup'
+        ? false
+        : revealAll
+          || (me && me.id === p.id)
+          || (me && me.role === 'boss' && p.role === 'killer')
+          || (me && me.role === 'killer' && (p.role === 'boss' || p.role === 'killer'));
       return {
         id: p.id,
         seat: p.seat,
@@ -384,6 +391,8 @@ function executeKill(room, killer, targetId, forceResult = 'auto') {
   if (room.bullets <= 0) return { error: '没有剩余子弹了' };
   const target = getPlayer(room, targetId);
   if (!target || !target.alive) return { error: '请选择存活目标' };
+  // 击杀目标必须是好人；老板/杀手不可被击杀
+  if (target.role !== 'good') return { error: '只能击杀好人' };
 
   const assigned = getPlayer(room, room.currentTargetId);
   const isHit = forceResult === 'hit'
@@ -433,6 +442,7 @@ function executeKill(room, killer, targetId, forceResult = 'auto') {
     room.votes = {};
     room.revoteCandidates = null;
     room.voteRoundCount = 1;
+    room.killUsedThisRound = true;
   }
   return { ok: true };
 }
@@ -443,6 +453,7 @@ function nextRoundDiscuss(room) {
   room.votes = {};
   room.revoteCandidates = null;
   room.voteRoundCount = 1;
+  room.killUsedThisRound = false;
   room.currentTargetId = pickNextTarget(room);
   room.charadesActorId = null;
   room.charadesCurrentWord = null;
@@ -558,13 +569,17 @@ wss.on('connection', (ws) => {
 
       if (msg.playerId) {
         const existing = getPlayer(room, msg.playerId);
-        if (existing) {
+        // 回归必须有凭证：仅凭 playerId 不足以坐上他人座位
+        if (existing && msg.playerToken && existing.token === msg.playerToken) {
           existing.online = true;
           if (name) existing.name = name;
           attachClient(room, ws, 'player', existing.id);
-          send(ws, 'joined', { role: 'player', roomCode: room.code, playerId: existing.id });
+          send(ws, 'joined', { role: 'player', roomCode: room.code, playerId: existing.id, playerToken: existing.token });
           broadcast(room);
           return;
+        }
+        if (existing) {
+          return send(ws, 'error', { message: '玩家凭证无效，无法进入该座位' });
         }
       }
       if (room.phase !== 'setup') return send(ws, 'error', { message: '游戏已开始，无法中途加入' });
@@ -573,6 +588,7 @@ wss.on('connection', (ws) => {
 
       const player = {
         id: uid(8),
+        token: uid(12),
         seat: room.players.length + 1,
         name,
         role: 'good',
@@ -584,7 +600,7 @@ wss.on('connection', (ws) => {
       room.players.push(player);
       attachClient(room, ws, 'player', player.id);
       addLog(room, '加入', 'badge-emerald', `${player.seat}号 ${player.name} 进入了房间。`, true);
-      send(ws, 'joined', { role: 'player', roomCode: room.code, playerId: player.id });
+      send(ws, 'joined', { role: 'player', roomCode: room.code, playerId: player.id, playerToken: player.token });
       broadcast(room);
       return;
     }
@@ -661,8 +677,19 @@ wss.on('connection', (ws) => {
     }
 
     if (type === 'kick_player' && room.phase === 'setup') {
+      const victim = getPlayer(room, msg.playerId);
       room.players = room.players.filter((p) => p.id !== msg.playerId);
       reindexSeats(room);
+      // 踢出玩家必须同时断开其连接，否则它仍能接收房间状态
+      if (victim) {
+        for (const c of Array.from(room.clients)) {
+          if (c.playerId === victim.id) {
+            send(c, 'kicked', { message: '你已被主持人移出房间' });
+            try { c.close(); } catch {}
+            room.clients.delete(c);
+          }
+        }
+      }
       broadcast(room);
       return;
     }
@@ -753,6 +780,7 @@ wss.on('connection', (ws) => {
         addLog(room, '讨论', 'badge-cyan', `进入第 ${room.round} 轮自由讨论。`, true);
       } else if (targetPhase === 'kill') {
         room.phase = 'kill';
+        room.killUsedThisRound = false;
         room.announcement = '击杀窗口已开启，请杀手选择目标并喊出「XXX，走你！」';
         addLog(room, '击杀窗口', 'badge-rose', '主持人开放击杀窗口。', true);
       } else if (targetPhase === 'vote') {
@@ -760,6 +788,7 @@ wss.on('connection', (ws) => {
         room.votes = {};
         room.revoteCandidates = null;
         room.voteRoundCount = 1;
+        room.killUsedThisRound = true;
         room.announcement = '公投已开启！所有存活玩家请在手机上投票。';
         addLog(room, '公投', 'badge-cyan', '主持人发起公投。', true);
       }
@@ -778,6 +807,7 @@ wss.on('connection', (ws) => {
     }
 
     if (type === 'charades_pick') {
+      if (!room.modes.charades) return send(ws, 'error', { message: '你画我猜模式未开启' });
       const alive = alivePlayers(room);
       if (!alive.length) return;
       const pool = alive.length > 1 ? alive.filter((p) => p.id !== room.charadesActorId) : alive;
@@ -792,6 +822,7 @@ wss.on('connection', (ws) => {
     }
 
     if (type === 'charades_swap_word') {
+      if (!room.modes.charades) return send(ws, 'error', { message: '你画我猜模式未开启' });
       room.charadesCurrentWord = pickCharadesWord(room);
       send(ws, 'toast', { message: '已更换比划词' });
       broadcast(room);
@@ -805,6 +836,7 @@ wss.on('connection', (ws) => {
     }
 
     if (type === 'charades_resolve') {
+      if (!room.modes.charades) return send(ws, 'error', { message: '你画我猜模式未开启' });
       if (!room.charadesCurrentWord) return;
       const actor = getPlayer(room, room.charadesActorId);
       const w = room.charadesCurrentWord.word;
@@ -833,9 +865,13 @@ wss.on('connection', (ws) => {
     }
 
     if (type === 'host_kill') {
+      // 必须处于击杀窗口，且本回合尚未开过枪
+      if (room.phase !== 'kill') return send(ws, 'error', { message: '当前不在击杀窗口' });
+      if (room.killUsedThisRound) return send(ws, 'error', { message: '本回合已开过枪' });
       const killer = room.players.find((p) => p.role === 'killer' && p.alive);
       const res = executeKill(room, killer, msg.targetId, msg.forceResult || 'auto');
       if (res.error) return send(ws, 'error', { message: res.error });
+      room.killUsedThisRound = true;
       broadcast(room);
       return;
     }
